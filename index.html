@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>杜文友 · 故障诊断与健康管理</title>
+<meta name="description" content="沈阳航空航天大学自动化学院，复杂装备故障诊断与健康管理（PHM）、数字孪生、半实物仿真与工程实践教学。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231e4e79'/%3E%3Cpath d='M18 62 L34 40 L48 58 L62 30 L82 66' stroke='%23fbfaf8' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* ===== 变量与基础 ===== */
+:root{
+  --paper:#fbfaf8;
+  --paper-2:#f4f1ea;
+  --ink:#17202a;
+  --muted:#5b6672;
+  --line:#e2ddd2;
+  --accent:#1e4e79;
+  --accent-soft:#e9f0f6;
+  --gold:#a8804a;
+  --shadow:0 1px 2px rgba(23,32,42,.04);
+}
+html[data-theme="dark"]{
+  --paper:#12161b;
+  --paper-2:#181d23;
+  --ink:#e9ebee;
+  --muted:#9aa4ae;
+  --line:#29313a;
+  --accent:#7fb3dc;
+  --accent-soft:#1a2937;
+  --gold:#c8a878;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  font-size:16px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  transition:background .3s ease,color .3s ease;
+}
+h1,h2,h3,h4{
+  font-family:"Noto Serif SC","Songti SC","SimSun",Georgia,serif;
+  font-weight:600;
+  letter-spacing:.01em;
+  margin:0;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+p{margin:0 0 1em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* ===== 导航（吸顶） ===== */
+.nav{
+  position:sticky;top:0;z-index:20;
+  background:var(--paper);
+  background:color-mix(in srgb,var(--paper) 86%,transparent);
+  backdrop-filter:saturate(180%) blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.nav-in{
+  max-width:1080px;margin:0 auto;padding:14px 24px;
+  display:flex;align-items:center;gap:20px;justify-content:space-between;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Noto Serif SC","Songti SC",SimSun,serif;font-weight:600;letter-spacing:.04em;font-size:17px}
+.brand-mark{
+  width:30px;height:30px;border-radius:8px;background:var(--accent);
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+.brand-mark svg{width:20px;height:20px;display:block}
+.menu{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.menu a{
+  font-size:14.5px;color:var(--muted);padding:6px 10px;border-radius:8px;text-decoration:none;
+  transition:color .2s,background .2s;
+}
+.menu a:hover{color:var(--ink);background:var(--paper-2);text-decoration:none}
+.menu a.on{color:var(--accent);background:var(--accent-soft);font-weight:500}
+.theme-btn{
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+  width:34px;height:34px;border-radius:9px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;transition:.2s;
+}
+.theme-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ===== 首屏 ===== */
+.hero{padding:76px 0 64px}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+.eyebrow{
+  display:inline-block;font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:18px;
+}
+.hero h1{
+  font-size:clamp(38px,5.4vw,58px);line-height:1.14;margin-bottom:14px;
+}
+.hero .sub{font-size:17px;color:var(--muted);margin-bottom:8px}
+.hero .sub strong{color:var(--ink);font-weight:500}
+.lead{font-size:16.5px;color:var(--muted);max-width:34em;margin:18px 0 30px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 20px;border-radius:999px;font-size:14.5px;text-decoration:none;
+  border:1px solid var(--accent);color:#fbfaf8;background:var(--accent);
+  transition:.2s;
+}
+.btn:hover{text-decoration:none;opacity:.88;transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.hero-art{position:relative;display:flex;align-items:center;justify-content:center}
+.hero-art svg{width:100%;height:auto;max-width:420px;display:block}
+.hero-art .art-grid{stroke:var(--line);stroke-width:1;fill:none}
+.hero-art .art-wave{stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:round}
+.hero-art .art-dot{fill:var(--gold)}
+.hero-art .art-dot2{fill:var(--accent)}
+.hero-art .art-drop{stroke:var(--gold);stroke-width:1.4;fill:none;stroke-dasharray:4 5}
+.hero-art .art-label{fill:var(--muted);font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.hero-art .stop-a{stop-color:#1e4e79}
+.hero-art .stop-b{stop-color:#a8804a}
+.hero-art .cap{
+  position:absolute;bottom:-6px;left:0;right:0;text-align:center;
+  font-size:12px;letter-spacing:.14em;color:var(--muted);
+}
+
+/* ===== 通用区块 ===== */
+section{padding:64px 0;border-top:1px solid var(--line);scroll-margin-top:76px}
+.sec-head{margin-bottom:36px}
+.sec-head h2{font-size:clamp(26px,3vw,32px);display:flex;align-items:center;gap:14px}
+.sec-head h2::before{content:"";width:26px;height:2px;background:var(--gold);display:inline-block}
+.sec-head .en{font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+
+/* 关于 */
+.about-cols{display:grid;grid-template-columns:1.4fr 1fr;gap:48px}
+.about-text p{color:var(--muted)}
+.about-text p strong{color:var(--ink);font-weight:500}
+.facts{border-left:1px solid var(--line);padding-left:28px}
+.fact{margin-bottom:20px}
+.fact .k{font-size:12px;letter-spacing:.12em;color:var(--gold);text-transform:uppercase;display:block;margin-bottom:2px}
+.fact .v{font-size:15px}
+
+/* 研究方向 */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.card{
+  background:var(--paper-2);border:1px solid var(--line);border-radius:14px;
+  padding:26px 24px;box-shadow:var(--shadow);
+  transition:transform .22s ease,border-color .22s ease;
+}
+.card:hover{transform:translateY(-3px);border-color:var(--accent)}
+.card .num{font-size:12px;letter-spacing:.14em;color:var(--gold);display:block;margin-bottom:10px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{font-size:14.5px;color:var(--muted);margin:0 0 14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{
+  font-size:12px;padding:3px 10px;border-radius:999px;
+  background:var(--paper);border:1px solid var(--line);color:var(--muted);
+}
+
+/* 课程 + 教学 */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.course{display:flex;gap:14px;padding:16px 0;border-bottom:1px dashed var(--line)}
+.course .idx{font-family:"Noto Serif SC",SimSun,serif;color:var(--gold);font-size:15px;flex:0 0 26px}
+.course .body span{display:block}
+.course .t{font-size:16px;font-weight:500}
+.course .d{font-size:14px;color:var(--muted)}
+.note-box{background:var(--accent-soft);border-radius:14px;padding:26px 24px;border:1px solid var(--line)}
+.note-box h3{font-size:17px;margin-bottom:10px}
+.note-box p{font-size:14.5px;color:var(--muted)}
+.note-box ul{margin:0;padding-left:18px;font-size:14.5px;color:var(--muted)}
+.note-box li{margin-bottom:6px}
+
+/* 成果 */
+.works{border-top:1px solid var(--line)}
+.work{display:grid;grid-template-columns:96px 1fr;gap:24px;padding:24px 0;border-bottom:1px solid var(--line);align-items:start}
+.work .yr{font-family:"Noto Serif SC",SimSun,serif;color:var(--gold);font-size:15px;letter-spacing:.06em}
+.work h3{font-size:17px;margin-bottom:6px}
+.work p{font-size:14.5px;color:var(--muted);margin:0}
+
+/* 联系 */
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.c-item{margin-bottom:22px}
+.c-item .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:4px}
+.c-item .v{font-size:15.5px}
+.c-item .v a{word-break:break-all}
+.contact-note{font-size:14px;color:var(--muted)}
+
+/* 页脚 */
+footer{border-top:1px solid var(--line);padding:34px 0 44px}
+.foot-in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+
+/* ===== 响应式 ===== */
+@media (max-width:900px){
+  .hero-grid{grid-template-columns:1fr;gap:36px}
+  .hero-art{order:-1;max-width:300px;margin:0 auto}
+  .about-cols,.two-col,.contact-grid{grid-template-columns:1fr;gap:32px}
+  .facts{border-left:none;border-top:1px solid var(--line);padding-left:0;padding-top:24px}
+  .cards{grid-template-columns:1fr}
+  .work{grid-template-columns:1fr;gap:6px}
+}
+@media (max-width:520px){
+  .hero{padding:52px 0 44px}
+  .menu a{padding:5px 8px;font-size:13.5px}
+  section{padding:48px 0}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 视图：导航 ===== -->
+<header class="nav">
+  <div class="nav-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><path d="M16 62 L34 40 L48 58 L62 30 L84 66" stroke="#fbfaf8" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span>杜文友</span>
+    </div>
+    <nav class="menu" id="menu">
+      <a href="#about" data-target="about"><span>简介</span></a>
+      <a href="#research" data-target="research"><span>研究方向</span></a>
+      <a href="#teaching" data-target="teaching"><span>课程与教学</span></a>
+      <a href="#works" data-target="works"><span>代表工作</span></a>
+      <a href="#contact" data-target="contact"><span>联系</span></a>
+      <a href="./resume.html"><span>简历</span></a>
+      <button class="theme-btn" id="themeBtn" aria-label="切换深浅色" title="切换深浅色">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/>
+        </svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ===== 视图：首屏 ===== -->
+<section class="hero" style="border-top:none">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">Fault Diagnosis &amp; PHM</span>
+        <h1>杜文友</h1>
+        <p class="sub"><strong>沈阳航空航天大学 · 自动化学院</strong></p>
+        <p class="sub">辽宁省飞行器测试与控制技术重点实验室</p>
+        <p class="lead">从事复杂装备故障诊断与健康管理（PHM）、数字孪生与半实物仿真研究，也长期站在工程实践的讲台上，带学生把课本里的公式，装进真实的回路和代码里。</p>
+        <div class="btns">
+          <a class="btn" href="#research"><span>查看研究方向</span></a>
+          <a class="btn ghost" href="#contact"><span>联系方式</span></a>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 420 300" role="img">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" class="stop-a" stop-opacity=".16"/>
+              <stop offset="1" class="stop-b" stop-opacity=".07"/>
+            </linearGradient>
+          </defs>
+          <circle cx="300" cy="96" r="78" fill="url(#g1)"/>
+          <g class="art-grid">
+            <path d="M20 210H400M20 170H400M20 250H400"/>
+            <path d="M90 40V270M180 40V270M270 40V270M360 40V270"/>
+          </g>
+          <path class="art-wave" d="M20 214 C 70 214, 78 150, 118 150 S 168 214, 208 214 S 258 96, 300 96 S 350 214, 400 214"/>
+          <circle class="art-dot" cx="300" cy="96" r="5"/>
+          <circle class="art-dot2" cx="118" cy="150" r="3.4"/>
+          <circle class="art-dot2" cx="208" cy="214" r="3.4"/>
+          <path class="art-drop" d="M300 96 L300 214"/>
+          <text class="art-label" x="308" y="160">normal / degraded</text>
+        </svg>
+        <span class="cap">STATE EVOLUTION</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：简介 ===== -->
+<section id="about">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>关于我</h2>
+      <p class="en">About</p>
+    </div>
+    <div class="about-cols">
+      <div class="about-text">
+        <p>我在<strong>沈阳航空航天大学自动化学院</strong>任教，同时依托<strong>辽宁省飞行器测试与控制技术重点实验室</strong>开展科研工作。研究方向集中在复杂装备的<strong>故障诊断与健康管理</strong>：从信号里找出故障的痕迹，从模型里判断状态的走向，最后回答一个工程上最要紧的问题——<strong>它现在还能不能可靠地工作，还能撑多久</strong>。</p>
+        <p>近几年的一条主线，是把<strong>数字孪生</strong>作为诊断的参照系：以机理模型为骨架，用实测数据做残差补偿与参数辨识，让仿真结果和真实装备在同一套尺度上对话；配合<strong>半实物仿真（HIL）</strong>平台，把控制、传感和执行回路接在一起，在实验室里复现那些在真实装备上代价高昂的工况。</p>
+        <p>教学上，我讲授<strong>《故障诊断》</strong>与<strong>PLC 实训</strong>一类的工程实践课程。我一直认为，故障诊断这门课如果不能让学生自己动手把一个故障“做出来、测出来、再去诊断出来”，那它就只是一堆指标和曲线。</p>
+      </div>
+      <div class="facts">
+        <div class="fact"><span class="k">所在单位</span><span class="v">沈阳航空航天大学 · 自动化学院</span></div>
+        <div class="fact"><span class="k">主要方向</span><span class="v">故障诊断与健康管理（PHM）、数字孪生、半实物仿真</span></div>
+        <div class="fact"><span class="k">主讲课程</span><span class="v">故障诊断、PLC 实训、工业控制实践</span></div>
+        <div class="fact"><span class="k">职称</span><span class="v">副教授 · 硕士生导师</span></div>
+        <div class="fact"><span class="k">GitHub</span><span class="v"><a href="https://github.com/WenyouDu" target="_blank" rel="noopener">github.com/WenyouDu</a></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：研究方向 ===== -->
+<section id="research">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>研究方向</h2>
+      <p class="en">Research</p>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <span class="num">01</span>
+        <h3>故障诊断与健康管理</h3>
+        <p>面向机电、液压与航电类复杂装备，研究特征提取、状态评估、剩余寿命预测与诊断结果可信性判定，构建从信号到决策的完整链条。</p>
+        <div class="tags"><span class="tag">特征提取</span><span class="tag">异常检测</span><span class="tag">RUL 预测</span><span class="tag">可信诊断</span></div>
+      </div>
+      <div class="card">
+        <span class="num">02</span>
+        <h3>数字孪生与灰箱建模</h3>
+        <p>以机理模型为一维骨架，结合实测数据完成参数辨识与残差补偿，使孪生体可随工况演化，为诊断提供可比对的状态基准。</p>
+        <div class="tags"><span class="tag">Modelica</span><span class="tag">参数辨识</span><span class="tag">残差补偿</span><span class="tag">FMU 联合仿真</span></div>
+      </div>
+      <div class="card">
+        <span class="num">03</span>
+        <h3>半实物仿真与测试验证</h3>
+        <p>搭建液压作动、飞控与工业控制回路的 HIL 平台，把传感器、执行器与控制器真实接入，在实验室条件下复现故障工况并验证算法。</p>
+        <div class="tags"><span class="tag">HIL</span><span class="tag">实时仿真</span><span class="tag">传感器链路</span><span class="tag">故障注入</span></div>
+      </div>
+      <div class="card">
+        <span class="num">04</span>
+        <h3>工程实践教学</h3>
+        <p>把真实工程任务改写为可执行的教学项目：从控制程序设计、逻辑建模到系统联调，让学生完整走一遍“设计—实现—验证”的闭环。</p>
+        <div class="tags"><span class="tag">PLC</span><span class="tag">顺序流程</span><span class="tag">FSM</span><span class="tag">项目式教学</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：课程与教学 ===== -->
+<section id="teaching">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>课程与教学</h2>
+      <p class="en">Teaching</p>
+    </div>
+    <div class="two-col">
+      <div>
+        <div class="course">
+          <span class="idx">Ⅰ</span>
+          <span class="body"><span class="t">故障诊断</span><span class="d">信号处理、特征提取、状态评估与诊断决策，配套仿真与实测数据分析实验。</span></span>
+        </div>
+        <div class="course">
+          <span class="idx">Ⅱ</span>
+          <span class="body"><span class="t">PLC 实训</span><span class="d">以典型工业控制任务为载体，完成硬件配置、程序设计、联调与故障排查。</span></span>
+        </div>
+        <div class="course">
+          <span class="idx">Ⅲ</span>
+          <span class="body"><span class="t">工业控制与工程实践</span><span class="d">面向自动化专业的综合实践环节，强调规范化的工程表达与可复现的调试过程。</span></span>
+        </div>
+      </div>
+      <div class="note-box">
+        <h3>教改方向（2027）</h3>
+        <p>实训环节正在补齐三项此前较为薄弱的能力，均以学生自学加规范交付的方式推进，不额外占用课内学时：</p>
+        <ul>
+          <li><strong>工程图形表达</strong>：程序流程图、有限状态机（FSM）状态转移图，按标准规范绘制</li>
+          <li><strong>自主规划</strong>：编制未来 1–2 年的学习与学科竞赛计划，用甘特图明确时间节点</li>
+          <li><strong>可追溯交付</strong>：每一项结论都要能说清依据、过程和边界条件</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：代表工作 ===== -->
+<section id="works">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>代表工作</h2>
+      <p class="en">Selected Work</p>
+    </div>
+    <div class="works">
+      <div class="work">
+        <span class="yr">2024 —</span>
+        <div>
+          <h3>液冷超算系统的一维热流体数字孪生</h3>
+          <p>面向 Exascale 级液冷超算的三级冷却回路（机柜 CDU—高温水主回路—冷却塔）建立非因果方程模型，导出 FMU 供 Python 侧直接调用，作为故障注入与状态演化的仿真基准。</p>
+        </div>
+      </div>
+      <div class="work">
+        <span class="yr">2023 —</span>
+        <div>
+          <h3>双尾舵液压作动系统半实物仿真平台</h3>
+          <p>完成液压伺服回路与飞控仿真的硬件在环对接，支持传感器链路验证、作动响应测试与典型故障工况的复现。</p>
+        </div>
+      </div>
+      <div class="work">
+        <span class="yr">2022 —</span>
+        <div>
+          <h3>卫星载荷健康监测与状态评估</h3>
+          <p>围绕载荷在轨遥测数据，构建状态指标与退化趋势评估方法，为地面运维提供可解释的判读依据。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：联系 ===== -->
+<section id="contact">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>联系方式</h2>
+      <p class="en">Contact</p>
+    </div>
+    <div class="contact-grid">
+      <div>
+        <div class="c-item"><span class="k">Email</span><span class="v"><a href="mailto:wen-you.du@sau.edu.cn">wen-you.du@sau.edu.cn</a></span></div>
+        <div class="c-item"><span class="k">Office</span><span class="v">沈阳航空航天大学 · 自动化学院（办公室号待填）</span></div>
+        <div class="c-item"><span class="k">GitHub</span><span class="v"><a href="https://github.com/WenyouDu" target="_blank" rel="noopener">github.com/WenyouDu</a></span></div>
+      </div>
+      <div>
+        <p class="contact-note">欢迎就故障诊断、数字孪生建模、半实物仿真平台建设，以及工程实践课程的合作与交流来信联系；也欢迎对相关方向感兴趣的本科生与我讨论课题。</p>
+        <div class="btns" style="margin-top:20px">
+          <a class="btn" href="mailto:wen-you.du@sau.edu.cn"><span>发邮件</span></a>
+          <a class="btn ghost" href="./resume.html"><span>查看简历</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>© 2026 杜文友 · 沈阳航空航天大学自动化学院</span>
+    <span>Hosted on GitHub Pages</span>
+  </div>
+</footer>
+
+<script>
+// ===== 深浅色切换 =====
+(function(){
+  var btn = document.getElementById('themeBtn');
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem('theme'); } catch(e) {}
+  if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    root.setAttribute('data-theme','dark');
+  }
+  if (btn) {
+    btn.addEventListener('click', function(){
+      var isDark = root.getAttribute('data-theme') === 'dark';
+      if (isDark) { root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme','dark'); }
+      try { localStorage.setItem('theme', isDark ? 'light' : 'dark'); } catch(e) {}
+    });
+  }
+})();
+
+// ===== 导航高亮 =====
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('#menu a[data-target]'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  var map = {};
+  links.forEach(function(a){ map[a.getAttribute('data-target')] = a; });
+  var current = null;
+  function setActive(id){
+    if (current === id) return;
+    current = id;
+    links.forEach(function(a){ a.classList.remove('on'); });
+    if (map[id]) map[id].classList.add('on');
+  }
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting) setActive(en.target.id);
+    });
+  }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+  ['about','research','teaching','works','contact'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) obs.observe(el);
+  });
+  window.addEventListener('scroll', function(){
+    if (window.scrollY < 200) { links.forEach(function(a){ a.classList.remove('on'); }); current = null; }
+  }, { passive: true });
+})();
+</script>
+</body>
+</html>
